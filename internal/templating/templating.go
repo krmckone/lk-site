@@ -23,7 +23,9 @@ import (
 // BuildSite is for building the site. This includes templating HTML with markdown and
 // putting images in the expected locations in the output
 func TemplateSite(runtime utils.RuntimeConfig) error {
-	utils.SetupBuild(runtime)
+	if err := utils.SetupBuild(runtime); err != nil {
+		return err
+	}
 
 	c, err := config.ReadConfig(runtime)
 	if err != nil {
@@ -171,7 +173,7 @@ func getAssetPages(runtime utils.RuntimeConfig, path string, params map[string]i
 		// Mark where the output for this page should be written
 		title := strings.TrimSuffix(file.Name(), ".md")
 		buildPath := filepath.Join(
-			strings.ReplaceAll(fullAssetPath, baseAssetPath, utils.MakePath("build")),
+			strings.Replace(fullAssetPath, baseAssetPath, utils.MakePath(runtime.BuildPath), 1),
 			fmt.Sprintf("%s.html", title),
 		)
 		page := page.Page{
