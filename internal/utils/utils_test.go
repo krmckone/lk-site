@@ -10,13 +10,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gofrs/flock"
+	"github.com/krmckone/lk-site/internal/testutil"
 )
 
-func NewTestRuntime() RuntimeConfig {
+func NewTestRuntime(t *testing.T) RuntimeConfig {
 	return RuntimeConfig{
 		AssetsPath:  "test/assets",
-		BuildPath:   "test/build",
+		BuildPath:   testutil.BuildPath(t, MakePath("test")),
 		ConfigsPath: "test/configs",
 	}
 }
@@ -38,7 +38,7 @@ func TestReadDir(t *testing.T) {
 }
 
 func TestGetBasePageFiles(t *testing.T) {
-	runtime := NewTestRuntime()
+	runtime := NewTestRuntime(t)
 	actual := GetBasePageFiles(runtime)
 	expected := []string{
 		filepath.Join(MakePath(runtime.AssetsPath), "base_page.html"),
@@ -53,7 +53,7 @@ func TestGetBasePageFiles(t *testing.T) {
 }
 
 func TestGetComponentFiles(t *testing.T) {
-	runtime := NewTestRuntime()
+	runtime := NewTestRuntime(t)
 	actual, err := GetComponentFiles(runtime)
 	if err != nil {
 		t.Errorf("Unexpected error from GetComponentFiles: %s", err)
@@ -69,12 +69,6 @@ func TestGetComponentFiles(t *testing.T) {
 }
 
 func TestGetRepoRoot(t *testing.T) {
-	runtime := NewTestRuntime()
-	t.Cleanup(func() {
-		if err := Clean(MakePath(runtime.BuildPath)); err != nil {
-			t.Errorf("Cleanup Unexpected error from Clean: %s", err)
-		}
-	})
 	expected, err := filepath.Abs(filepath.Join("..", ".."))
 	if err != nil {
 		t.Errorf("Unexpected error from filepath.Abs: %s", err)
@@ -113,23 +107,7 @@ func TestMakePath(t *testing.T) {
 }
 
 func TestSetupBuild(t *testing.T) {
-	runtime := NewTestRuntime()
-	lock := flock.New(MakePath(runtime.BuildPath))
-	defer lock.Unlock()
-
-	locked, err := lock.TryLock()
-	if err != nil {
-		t.Errorf("Unexpected error from TryLock: %s", err)
-	}
-	if !locked {
-		t.Errorf("Expected lock to be acquired")
-	}
-
-	t.Cleanup(func() {
-		if err := Clean(MakePath(runtime.BuildPath)); err != nil {
-			t.Errorf("Cleanup Unexpected error from Clean: %s", err)
-		}
-	})
+	runtime := NewTestRuntime(t)
 
 	if err := SetupBuild(runtime); err != nil {
 		t.Errorf("Unexpected error from SetupBuild: %s", err)
@@ -151,12 +129,6 @@ func TestSetupBuild(t *testing.T) {
 }
 
 func TestWriteFile(t *testing.T) {
-	runtime := NewTestRuntime()
-	t.Cleanup(func() {
-		if err := Clean(MakePath(runtime.BuildPath)); err != nil {
-			t.Errorf("Cleanup Unexpected error from Clean: %s", err)
-		}
-	})
 	expectBody := "TEST0"
 	expectFile := "TEST_FILE.txt"
 	if err := WriteFile(expectFile, []byte(expectBody)); err != nil {
@@ -236,12 +208,7 @@ func TestGetCurrentYear(t *testing.T) {
 }
 
 func TestCopyFiles(t *testing.T) {
-	runtime := NewTestRuntime()
-	t.Cleanup(func() {
-		if err := Clean(MakePath(runtime.BuildPath)); err != nil {
-			t.Errorf("Cleanup Unexpected error from Clean: %s", err)
-		}
-	})
+	runtime := NewTestRuntime(t)
 	srcPath := filepath.Join(runtime.AssetsPath, "images")
 	dstPath := filepath.Join(runtime.BuildPath, "images")
 
@@ -286,12 +253,6 @@ func TestCopyFiles(t *testing.T) {
 }
 
 func TestMakeNavTitleFromHref(t *testing.T) {
-	runtime := NewTestRuntime()
-	t.Cleanup(func() {
-		if err := Clean(MakePath(runtime.BuildPath)); err != nil {
-			t.Errorf("Unexpected error from Clean: %s", err)
-		}
-	})
 	cases := []struct {
 		in, expect string
 	}{
@@ -312,12 +273,6 @@ func TestMakeNavTitleFromHref(t *testing.T) {
 }
 
 func TestMakeHref(t *testing.T) {
-	runtime := NewTestRuntime()
-	t.Cleanup(func() {
-		if err := Clean(MakePath(runtime.BuildPath)); err != nil {
-			t.Errorf("Unexpected error from Clean: %s", err)
-		}
-	})
 	cases := []struct {
 		assetName, originalPath, expect string
 	}{
@@ -340,12 +295,7 @@ func TestMakeHref(t *testing.T) {
 }
 
 func TestMakeHrefs(t *testing.T) {
-	runtime := NewTestRuntime()
-	t.Cleanup(func() {
-		if err := Clean(MakePath(runtime.BuildPath)); err != nil {
-			t.Errorf("Unexpected error from Clean: %s", err)
-		}
-	})
+	runtime := NewTestRuntime(t)
 	cases := []struct {
 		path   string
 		expect []string
